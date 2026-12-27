@@ -6,6 +6,22 @@ Compare 20 characters from Elden Ring, let two of them fight, and see what game 
 
 ![The battle arena: a table with the chance to win for every pair of strategies, and the best mix for both fighters](docs/arena.png)
 
+## How it fits together
+
+```mermaid
+flowchart TD
+    U[Browser] --> F[app.py: Flask]
+    F --> D[(SQLite)]
+    F --> C[Two fighters]
+    C --> G[battle.py: 3 x 3 table of chances]
+    G --> N[Best mix of strategies: Nash equilibrium]
+    N --> W[Battle and winner]
+    W --> D
+    F --> R[Reviews and ratings]
+    R --> D
+    D --> A[Analytics]
+```
+
 ## Run it
 
 Needs Python 3.10 or newer.

@@ -49,3 +49,7 @@ The character list needs ratings, reviews and wins for every row. `summaries()` 
 ---
 
 A student project. Elden Ring belongs to FromSoftware and Bandai Namco, who have no connection to it.
+
+## Licence
+
+[MIT](LICENSE).

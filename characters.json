@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Ranni",
+    "title": "Witch of Moon",
+    "magic_power": 95,
+    "physical_power": 60,
+    "weapon": "Dark Moon",
+    "defense": 70,
+    "speed": 85,
+    "description": "The Witch of the Moon, seeking a different fate for the Lands Between."
+  },
+  {
+    "name": "Malenia",
+    "title": "Blade of Miquella",
+    "magic_power": 98,
+    "physical_power": 95,
+    "weapon": "Waterfowl Dance",
+    "defense": 75,
+    "speed": 90,
+    "description": "Goddess of Rot, undefeated in combat. Her blade never knew defeat."
+  },
+  {
+    "name": "Radahn",
+    "title": "Starscourge",
+    "magic_power": 90,
+    "physical_power": 98,
+    "weapon": "Greatsword",
+    "defense": 88,
+    "speed": 65,
+    "description": "The Starscourge General who commands gravity itself in battle."
+  },
+  {
+    "name": "Mohg",
+    "title": "Lord of Blood",
+    "magic_power": 88,
+    "physical_power": 82,
+    "weapon": "Blood Spear",
+    "defense": 80,
+    "speed": 75,
+    "description": "Omen King who seeks to become the Lord of Chaos and reshape reality."
+  },
+  {
+    "name": "Blaidd",
+    "title": "Half-Wolf Knight",
+    "magic_power": 60,
+    "physical_power": 85,
+    "weapon": "Greatsword",
+    "defense": 82,
+    "speed": 80,
+    "description": "Faithful knight with the form of a beast, loyal to Ranni's cause."
+  },
+  {
+    "name": "Rykard",
+    "title": "God Devouring Serpent",
+    "magic_power": 85,
+    "physical_power": 80,
+    "weapon": "Serpent Blade",
+    "defense": 85,
+    "speed": 55,
+    "description": "Lord of Blasphemy who devoured rotten gods for power."
+  },
+  {
+    "name": "Fia",
+    "title": "Deathbed Companion",
+    "magic_power": 70,
+    "physical_power": 50,
+    "weapon": "Cursed Dagger",
+    "defense": 60,
+    "speed": 70,
+    "description": "A mysterious figure who seeks Death and an ancient destiny."
+  },
+  {
+    "name": "Melina",
+    "title": "Kindling Maiden",
+    "magic_power": 80,
+    "physical_power": 65,
+    "weapon": "Flame",
+    "defense": 72,
+    "speed": 85,
+    "description": "Maiden with the ability to kindle the Erdtree itself."
+  },
+  {
+    "name": "Godfrey",
+    "title": "First Elden Lord",
+    "magic_power": 75,
+    "physical_power": 92,
+    "weapon": "Axe of Godrick",
+    "defense": 86,
+    "speed": 70,
+    "description": "The first Elden Lord and legendary warrior, also known as Hoarah Loux."
+  },
+  {
+    "name": "Marika",
+    "title": "Eternal Queen",
+    "magic_power": 99,
+    "physical_power": 90,
+    "weapon": "Elden Rings",
+    "defense": 95,
+    "speed": 88,
+    "description": "The eternal queen who shaped the Lands Between and all demigods."
+  },
+  {
+    "name": "Miquella",
+    "title": "Lord of Grace",
+    "magic_power": 92,
+    "physical_power": 70,
+    "weapon": "Cursed Prayer",
+    "defense": 78,
+    "speed": 82,
+    "description": "Demigod of mercy trapped in a cocoon, seeking redemption."
+  },
+  {
+    "name": "Godrick",
+    "title": "The Grafted",
+    "magic_power": 65,
+    "physical_power": 72,
+    "weapon": "Halberd",
+    "defense": 70,
+    "speed": 60,
+    "description": "A lord obsessed with grafting limbs to artificially gain power."
+  },
+  {
+    "name": "Rennala",
+    "title": "Queen of the Full Moon",
+    "magic_power": 92,
+    "physical_power": 55,
+    "weapon": "Moonlight Greatsword",
+    "defense": 75,
+    "speed": 78,
+    "description": "Queen of sorcery who rebirths demigods through magic and rebirth rituals."
+  },
+  {
+    "name": "Starscourge Radahn",
+    "title": "Mightiest General",
+    "magic_power": 85,
+    "physical_power": 99,
+    "weapon": "Colossal Greatsword",
+    "defense": 90,
+    "speed": 70,
+    "description": "The mightiest warrior who mastered gravity and commands entire armies."
+  },
+  {
+    "name": "Morgott",
+    "title": "The Omen King",
+    "magic_power": 82,
+    "physical_power": 88,
+    "weapon": "Cursed Greatsword",
+    "defense": 85,
+    "speed": 75,
+    "description": "The Omen King, a mysterious demigod cursed by his own nature."
+  },
+  {
+    "name": "Radagon",
+    "title": "The Golden Consort",
+    "magic_power": 90,
+    "physical_power": 95,
+    "weapon": "Hammer of the Erdtree",
+    "defense": 92,
+    "speed": 80,
+    "description": "Golden consort who defends the Erdtree with divine power."
+  },
+  {
+    "name": "Fortissax",
+    "title": "Death's Shadow",
+    "magic_power": 94,
+    "physical_power": 91,
+    "weapon": "Ancient Blade",
+    "defense": 88,
+    "speed": 76,
+    "description": "An ancient dragon who wields the power of death and decay."
+  },
+  {
+    "name": "Astel",
+    "title": "Naturalborn of the Void",
+    "magic_power": 96,
+    "physical_power": 78,
+    "weapon": "Void Sword",
+    "defense": 82,
+    "speed": 87,
+    "description": "An alien entity from the void with incomprehensible power."
+  },
+  {
+    "name": "Maliketh",
+    "title": "The Black Blade",
+    "magic_power": 88,
+    "physical_power": 92,
+    "weapon": "Black Blade",
+    "defense": 89,
+    "speed": 84,
+    "description": "Guardian of Destined Death, wielding the power of fate itself."
+  },
+  {
+    "name": "Placidusax",
+    "title": "Lord of Scarlet Rot",
+    "magic_power": 95,
+    "physical_power": 94,
+    "weapon": "Ancient Dragon Breath",
+    "defense": 90,
+    "speed": 72,
+    "description": "An ancient dragon lord corrupted by scarlet rot, immensely powerful."
+  }
+]

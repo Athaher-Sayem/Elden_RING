@@ -1,64 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Elden Ring DBMS</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"/>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --gold: #c9a84c;
-      --gold-light: #f0d080;
-      --bg: #0a0806;
-      --bg2: #110e09;
-      --bg3: #1a1510;
-      --text: #e8dcc8;
-      --text-dim: #8a7a60;
-      --red: #8b2020;
-      --border: #2a2218;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Crimson Text', serif;
-      min-height: 100vh;
-    }
-
-    /* NAV */
-    nav {
-      background: var(--bg2);
-      border-bottom: 1px solid var(--border);
-      padding: 0 2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 64px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .nav-brand {
-      font-family: 'Cinzel', serif;
-      font-size: 1.2rem;
-      color: var(--gold);
-      text-decoration: none;
-      letter-spacing: 2px;
-    }
-    .nav-links { display: flex; gap: 1.5rem; }
-    .nav-links a {
-      color: var(--text-dim);
-      text-decoration: none;
-      font-family: 'Cinzel', serif;
-      font-size: 0.78rem;
-      letter-spacing: 1px;
-      transition: color 0.2s;
-    }
-    .nav-links a:hover { color: var(--gold); }
-
-    /* HERO */
+{% extends 'base.html' %}
+{% block title %}Characters{% endblock %}
+{% block styles %}<style>
+/* HERO */
     .hero {
       text-align: center;
       padding: 4rem 2rem 2rem;
@@ -248,8 +191,8 @@
     }
     .btn-view { border-color: var(--gold); color: var(--gold); background: transparent; }
     .btn-view:hover { background: var(--gold); color: #000; }
-    .btn-edit { border-color: #5a7a5a; color: #5a7a5a; background: transparent; }
-    .btn-edit:hover { background: #5a7a5a; color: #fff; }
+    .btn-edit { border-color: #8fb08f; color: #8fb08f; background: transparent; }
+    .btn-edit:hover { background: #8fb08f; color: #fff; }
     .btn-del { border-color: var(--red); color: var(--red); background: transparent; }
     .btn-del:hover { background: var(--red); color: #fff; }
 
@@ -284,24 +227,13 @@
     }
     #toast.show { opacity: 1; transform: translateY(0); }
     #toast.error { background: var(--red); color: #fff; }
-  </style>
-</head>
-<body>
-
-<nav>
-  <a class="nav-brand" href="/">⚔ ELDEN RING DBMS</a>
-  <div class="nav-links">
-    <a href="/">Home</a>
-    <a href="/reviews">Reviews</a>
-    <a href="/game-theory">Battle Arena</a>
-    <a href="/analytics">Analytics</a>
-    <a href="/add-character">+ Add</a>
-  </div>
-</nav>
-
+  
+    .portrait-letter { height: 110px; display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; font-size: 3rem; color: var(--gold); background: linear-gradient(135deg, var(--bg3), #2a2010); }
+</style>{% endblock %}
+{% block content %}
 <div class="hero">
   <h1>THE LANDS BETWEEN</h1>
-  <p>Character Database &amp; Battle Simulation System</p>
+  <p>Compare 20 legends, then find out who should win and why</p>
 </div>
 
 <div id="stats-bar">
@@ -313,9 +245,9 @@
 
 <div class="controls">
   <div class="search-wrap">
-    <input type="text" id="search" placeholder="Search characters…" oninput="debounceLoad()"/>
+    <input type="text" id="search" placeholder="Search name, title or weapon" aria-label="Search characters" oninput="debounceLoad()"/>
   </div>
-  <select id="sort" onchange="loadCharacters()">
+  <select id="sort" aria-label="Sort characters" onchange="loadCharacters()">
     <option value="name">Sort: Name</option>
     <option value="magic">Sort: Magic Power</option>
     <option value="physical">Sort: Physical Power</option>
@@ -350,22 +282,15 @@
     return '★'.repeat(n) + '☆'.repeat(5 - n);
   }
 
-  function getImageHTML(char) {
-    if (char.image && (char.image.startsWith('http') || char.image.startsWith('/'))) {
-      return `<img class="card-img" src="${char.image}" alt="${char.name}"
-                   onerror="this.outerHTML='<div class=\\'card-img-placeholder\\'>⚔</div>'">`; 
-    }
-    return `<div class="card-img-placeholder">⚔</div>`;
-  }
 
   function renderCard(char) {
     const score = ((char.overall_score || 0)).toFixed(1);
     return `
       <div class="char-card" style="animation-delay:${Math.random()*0.2}s">
-        ${getImageHTML(char)}
+        ${portrait(char, 'card-img')}
         <div class="card-body">
-          <div class="card-name">${char.name}</div>
-          <div class="card-title">${char.title}</div>
+          <div class="card-name">${esc(char.name)}</div>
+          <div class="card-title">${esc(char.title)}</div>
           <div class="card-stats">
             <div class="stat-pill">Magic <span>${char.magic_power}</span></div>
             <div class="stat-pill">Physical <span>${char.physical_power}</span></div>
@@ -378,9 +303,9 @@
             <span style="margin-left:auto; color:var(--gold-light); font-size:0.75rem">Score: ${score}</span>
           </div>
           <div class="card-actions">
-            <a href="/character/${char.id}" class="btn-view">VIEW</a>
-            <a href="/add-character?id=${char.id}" class="btn-edit">EDIT</a>
-            <button class="btn-del" onclick="deleteChar(event, ${char.id}, '${char.name.replace(/'/g,"\\'")}')">DEL</button>
+            <a href="/character/${char.id}" class="btn-view">View</a>
+            <a href="/add-character?id=${char.id}" class="btn-edit">Edit</a>
+            <button class="btn-del" data-id="${char.id}" data-name="${esc(char.name)}">Delete</button>
           </div>
         </div>
       </div>`;
@@ -409,7 +334,7 @@
       grid.innerHTML = chars.map(renderCard).join('');
     } catch (err) {
       console.error(err);
-      grid.innerHTML = `<div class="state-msg"><span class="icon">⚠</span>Failed to load characters.<br><small style="color:var(--red)">${err.message}</small></div>`;
+      grid.innerHTML = `<div class="state-msg"><span class="icon">⚠</span>Failed to load characters.<br><small style="color:var(--red)">${esc(err.message)}</small></div>`;
     }
   }
 
@@ -425,9 +350,13 @@
     } catch (e) { /* non-critical */ }
   }
 
-  async function deleteChar(event, id, name) {
-    event.stopPropagation();
-    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  document.getElementById('characters-grid').addEventListener('click', (event) => {
+    const button = event.target.closest('.btn-del');
+    if (button) deleteChar(button.dataset.id, button.dataset.name);
+  });
+
+  async function deleteChar(id, name) {
+    if (!confirm(`Delete ${name}, with all reviews and battles? This cannot be undone.`)) return;
     try {
       const res = await fetch('/api/characters/' + id, { method: 'DELETE' });
       if (!res.ok) {
@@ -446,5 +375,4 @@
   loadCharacters();
   loadStats();
 </script>
-</body>
-</html>
+{% endblock %}

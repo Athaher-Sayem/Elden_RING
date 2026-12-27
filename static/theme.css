@@ -1,0 +1,19 @@
+/* Shared by every page: colours, page background and navigation. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --gold: #c9a84c; --gold-light: #f0d080; --bg: #0a0806; --bg2: #110e09; --bg3: #1a1510;
+  --text: #e8dcc8; --text-dim: #a8977a; --red: #c25048; --border: #2a2218;
+}
+body { background: var(--bg); color: var(--text); font-family: 'Crimson Text', Georgia, serif; font-size: 1.05rem; line-height: 1.5; min-height: 100vh; }
+h1, h2, h3, h4 { font-family: 'Cinzel', Georgia, serif; }
+nav {
+  background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0.9rem 1.5rem;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem;
+}
+.nav-brand { font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; color: var(--gold); text-decoration: none; letter-spacing: 1px; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+.nav-links a { color: var(--text-dim); text-decoration: none; padding: 0.2rem 0; }
+.nav-links a:hover, .nav-links a[aria-current] { color: var(--gold); }
+.nav-links a[aria-current] { border-bottom: 1px solid var(--gold); }
+:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+footer { text-align: center; color: var(--text-dim); font-size: 0.9rem; padding: 2rem 1.5rem; }

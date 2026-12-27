@@ -1,24 +1,6 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Character Details - Elden Ring DBMS</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-
-<nav class="navbar">
-    <div class="nav-container">
-        <h1 class="nav-title">⚔ ELDEN RING DBMS</h1>
-        <ul class="nav-menu">
-            <li><a href="/" class="nav-link">Home</a></li>
-            <li><a href="/add-character" class="nav-link">Add Character</a></li>
-            <li><a href="/reviews" class="nav-link">Reviews</a></li>
-            <li><a href="/game-theory" class="nav-link">Battle Arena</a></li>
-            <li><a href="/analytics" class="nav-link">Analytics</a></li>
-        </ul>
-    </div>
-</nav>
-
+{% extends 'base.html' %}
+{% block title %}Character{% endblock %}
+{% block content %}
 <div class="container">
     <div id="character-detail" class="character-detail-section"></div>
 </div>
@@ -39,13 +21,13 @@
             let html = `
             <div class="detail-header">
                 <a href="/" class="btn btn-secondary">← Back</a>
-                <h1 class="detail-title">${char.name}</h1>
-                <span class="detail-subtitle">${char.title}</span>
+                <h1 class="detail-title">${esc(char.name)}</h1>
+                <span class="detail-subtitle">${esc(char.title)}</span>
             </div>
 
             <div class="detail-content">
                 <div class="detail-image-section">
-                    <img src="${char.image}" alt="${char.name}" class="detail-image">
+                    ${portrait(char, 'detail-image')}
                 </div>
 
                 <div class="detail-info">
@@ -88,7 +70,7 @@
                         <table class="info-table">
                             <tr>
                                 <td class="label">Weapon</td>
-                                <td>🗡️ ${char.weapon}</td>
+                                <td>${esc(char.weapon)}</td>
                             </tr>
                             <tr>
                                 <td class="label">Overall Score</td>
@@ -116,13 +98,13 @@
                                 <span class="rating-value">${char.avg_rating}</span>
                                 <span class="rating-max">/5.0</span>
                             </div>
-                            <span class="rating-count">Based on ${char.review_count} reviews</span>
+                            <span class="rating-count">${char.rating_count} ratings, ${char.review_count} reviews</span>
                         </div>
                     </div>
 
                     <div class="info-section">
                         <h3>Description</h3>
-                        <p class="description">${char.description || 'No description available.'}</p>
+                        <p class="description">${esc(char.description || 'No description yet.')}</p>
                     </div>
 
                     <div class="action-buttons">
@@ -160,11 +142,11 @@
                     html += `
                     <div class="review-card">
                         <div class="review-header">
-                            <h4>${review.title}</h4>
+                            <h4>${esc(review.title)}</h4>
                             <span class="review-rating">⭐ ${review.rating}/5</span>
                         </div>
-                        <p class="review-author">by ${review.username}</p>
-                        <p class="review-content">${review.content}</p>
+                        <p class="review-author">by ${esc(review.username)}</p>
+                        <p class="review-content">${esc(review.content)}</p>
                         <p class="review-date">${new Date(review.created_at).toLocaleDateString()}</p>
                     </div>
                     `;
@@ -179,7 +161,7 @@
 
     function editCharacter() {
         let charId = getCharId();
-        window.location.href = `/add-character?edit=${charId}`;
+        window.location.href = `/add-character?id=${charId}`;
     }
 
     function goToBattle() {
@@ -189,6 +171,4 @@
 
     loadCharacter();
 </script>
-
-</body>
-</html>
+{% endblock %}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Lands Between Arena</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23110e09'/><path d='M16 4l3 16h-6zM10 20h12v3H10zM14.500 23h3v5h-3z' fill='%23c9a84c'/></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">{% endblock %}
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+</head>
+<body>
+<nav>
+  <a class="nav-brand" href="/">Lands Between Arena</a>
+  <div class="nav-links">
+    {% for path, label in [('/', 'Characters'), ('/game-theory', 'Battle'), ('/reviews', 'Reviews'), ('/analytics', 'Analytics'), ('/add-character', 'Add character')] %}
+    <a href="{{ path }}"{% if request.path == path %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+</nav>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>A student project. Not connected to FromSoftware or Bandai Namco.</footer>
+</body>
+</html>

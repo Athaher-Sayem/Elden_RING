@@ -1,972 +1,343 @@
-from flask import Flask, render_template, request, jsonify, url_for
-from models import db, Character, User, Review, Rating, Battle, CharacterStats
-from sqlalchemy import func, desc, and_, or_
-import random
-import math
-from datetime import datetime
+import os
 
-app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///elden.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+from flask import Flask, jsonify, render_template, request
+from sqlalchemy import case, desc, func, or_
+from sqlalchemy.exc import IntegrityError
+from werkzeug.exceptions import BadRequest, HTTPException
 
-db.init_app(app)
+import battle
+from models import Battle, Character, Rating, Review, User, db
+from seed import seed
 
-# ==================== INITIALIZATION ====================
-def init_demo_data():
-    """Initialize database with demo data"""
-    
-    # Demo Characters (20 characters with varied stats and descriptions)
-    chars_data = [
-        {
-            "name": "Ranni",
-            "title": "Witch of Moon",
-            "magic_power": 95,
-            "physical_power": 60,
-            "weapon": "Dark Moon",
-            "defense": 70,
-            "speed": 85,
-            "image": "/static/images/marika.jpg",
-            "description": "The Witch of the Moon, seeking a different fate for the Lands Between."
-        },
-        {
-            "name": "Malenia",
-            "title": "Blade of Miquella",
-            "magic_power": 98,
-            "physical_power": 95,
-            "weapon": "Waterfowl Dance",
-            "defense": 75,
-            "speed": 90,
-            "image": "/static/images/1.jpg",
-            "description": "Goddess of Rot, undefeated in combat. Her blade never knew defeat."
-        },
-        {
-            "name": "Radahn",
-            "title": "Starscourge",
-            "magic_power": 90,
-            "physical_power": 98,
-            "weapon": "Greatsword",
-            "defense": 88,
-            "speed": 65,
-            "image": "/static/images/marika.jpg",
-            "description": "The Starscourge General who commands gravity itself in battle."
-        },
-        {
-            "name": "Mohg",
-            "title": "Lord of Blood",
-            "magic_power": 88,
-            "physical_power": 82,
-            "weapon": "Blood Spear",
-            "defense": 80,
-            "speed": 75,
-            "image": "/static/images/1.jpg",
-            "description": "Omen King who seeks to become the Lord of Chaos and reshape reality."
-        },
-        {
-            "name": "Blaidd",
-            "title": "Half-Wolf Knight",
-            "magic_power": 60,
-            "physical_power": 85,
-            "weapon": "Greatsword",
-            "defense": 82,
-            "speed": 80,
-            "image": "/static/images/marika.jpg",
-            "description": "Faithful knight with the form of a beast, loyal to Ranni's cause."
-        },
-        {
-            "name": "Rykard",
-            "title": "God Devouring Serpent",
-            "magic_power": 85,
-            "physical_power": 80,
-            "weapon": "Serpent Blade",
-            "defense": 85,
-            "speed": 55,
-            "image": "/static/images/1.jpg",
-            "description": "Lord of Blasphemy who devoured rotten gods for power."
-        },
-        {
-            "name": "Fia",
-            "title": "Deathbed Companion",
-            "magic_power": 70,
-            "physical_power": 50,
-            "weapon": "Cursed Dagger",
-            "defense": 60,
-            "speed": 70,
-            "image": "/static/images/marika.jpg",
-            "description": "A mysterious figure who seeks Death and an ancient destiny."
-        },
-        {
-            "name": "Melina",
-            "title": "Kindling Maiden",
-            "magic_power": 80,
-            "physical_power": 65,
-            "weapon": "Flame",
-            "defense": 72,
-            "speed": 85,
-            "image": "/static/images/1.jpg",
-            "description": "Maiden with the ability to kindle the Erdtree itself."
-        },
-        {
-            "name": "Godfrey",
-            "title": "First Elden Lord",
-            "magic_power": 75,
-            "physical_power": 92,
-            "weapon": "Axe of Godrick",
-            "defense": 86,
-            "speed": 70,
-            "image": "/static/images/marika.jpg",
-            "description": "The first Elden Lord and legendary warrior, also known as Hoarah Loux."
-        },
-        {
-            "name": "Marika",
-            "title": "Eternal Queen",
-            "magic_power": 99,
-            "physical_power": 90,
-            "weapon": "Elden Rings",
-            "defense": 95,
-            "speed": 88,
-            "image": "/static/images/1.jpg",
-            "description": "The eternal queen who shaped the Lands Between and all demigods."
-        },
-        {
-            "name": "Miquella",
-            "title": "Lord of Grace",
-            "magic_power": 92,
-            "physical_power": 70,
-            "weapon": "Cursed Prayer",
-            "defense": 78,
-            "speed": 82,
-            "image": "/static/images/marika.jpg",
-            "description": "Demigod of mercy trapped in a cocoon, seeking redemption."
-        },
-        {
-            "name": "Godrick",
-            "title": "The Grafted",
-            "magic_power": 65,
-            "physical_power": 72,
-            "weapon": "Halberd",
-            "defense": 70,
-            "speed": 60,
-            "image": "/static/images/1.jpg",
-            "description": "A lord obsessed with grafting limbs to artificially gain power."
-        },
-        {
-            "name": "Rennala",
-            "title": "Queen of the Full Moon",
-            "magic_power": 92,
-            "physical_power": 55,
-            "weapon": "Moonlight Greatsword",
-            "defense": 75,
-            "speed": 78,
-            "image": "/static/images/marika.jpg",
-            "description": "Queen of sorcery who rebirths demigods through magic and rebirth rituals."
-        },
-        {
-            "name": "Starscourge Radahn",
-            "title": "Mightiest General",
-            "magic_power": 85,
-            "physical_power": 99,
-            "weapon": "Colossal Greatsword",
-            "defense": 90,
-            "speed": 70,
-            "image": "/static/images/1.jpg",
-            "description": "The mightiest warrior who mastered gravity and commands entire armies."
-        },
-        {
-            "name": "Morgott",
-            "title": "The Omen King",
-            "magic_power": 82,
-            "physical_power": 88,
-            "weapon": "Cursed Greatsword",
-            "defense": 85,
-            "speed": 75,
-            "image": "/static/images/marika.jpg",
-            "description": "The Omen King, a mysterious demigod cursed by his own nature."
-        },
-        {
-            "name": "Radagon",
-            "title": "The Golden Consort",
-            "magic_power": 90,
-            "physical_power": 95,
-            "weapon": "Hammer of the Erdtree",
-            "defense": 92,
-            "speed": 80,
-            "image": "/static/images/1.jpg",
-            "description": "Golden consort who defends the Erdtree with divine power."
-        },
-        {
-            "name": "Fortissax",
-            "title": "Death's Shadow",
-            "magic_power": 94,
-            "physical_power": 91,
-            "weapon": "Ancient Blade",
-            "defense": 88,
-            "speed": 76,
-            "image": "/static/images/marika.jpg",
-            "description": "An ancient dragon who wields the power of death and decay."
-        },
-        {
-            "name": "Astel",
-            "title": "Naturalborn of the Void",
-            "magic_power": 96,
-            "physical_power": 78,
-            "weapon": "Void Sword",
-            "defense": 82,
-            "speed": 87,
-            "image": "/static/images/1.jpg",
-            "description": "An alien entity from the void with incomprehensible power."
-        },
-        {
-            "name": "Maliketh",
-            "title": "The Black Blade",
-            "magic_power": 88,
-            "physical_power": 92,
-            "weapon": "Black Blade",
-            "defense": 89,
-            "speed": 84,
-            "image": "/static/images/marika.jpg",
-            "description": "Guardian of Destined Death, wielding the power of fate itself."
-        },
-        {
-            "name": "Placidusax",
-            "title": "Lord of Scarlet Rot",
-            "magic_power": 95,
-            "physical_power": 94,
-            "weapon": "Ancient Dragon Breath",
-            "defense": 90,
-            "speed": 72,
-            "image": "/static/images/1.jpg",
-            "description": "An ancient dragon lord corrupted by scarlet rot, immensely powerful."
-        }
-    ]
-    
-    # Ensure demo characters exist; add any missing by name (preserves user data)
-    existing = {c.name for c in Character.query.all()}
-    added = 0
-    for char_data in chars_data:
-        if char_data['name'] not in existing:
-            char = Character(**char_data)
-            db.session.add(char)
-            added += 1
-    if added:
-        db.session.commit()
-    
-    # Demo Users
-    if User.query.count() == 0:
-        users = [
-            User(username="player1", email="player1@elden.com"),
-            User(username="player2", email="player2@elden.com"),
-            User(username="analyst", email="analyst@elden.com"),
-        ]
-        for user in users:
-            db.session.add(user)
-        db.session.commit()
-    
-    # Demo Reviews and Ratings
-    if Review.query.count() == 0:
-        characters = Character.query.all()
-        users = User.query.all()
-        
-        sample_reviews = [
-            ("Incredible Power", "Marika's command over reality is unmatched. A true demigod.", 5),
-            ("Deadly Efficiency", "Malenia's combat skills are unparalleled. Every move is lethal.", 5),
-            ("Gravity Master", "Radahn's control over gravity makes him a force to be reckoned with.", 4),
-            ("Chaotic Magic", "Mohg's blood magic is devastatingly effective in battle.", 4),
-            ("Loyal Fighter", "Blaidd fights with honor and strength. A true warrior.", 4),
-            ("Mysterious", "Ranni's motives are unclear, but her power is evident.", 3),
-            ("Underestimated", "Don't let Fia's appearance fool you. She's dangerous.", 3),
-        ]
-        
-        for i, char in enumerate(characters[:7]):
-            for j, user in enumerate(users):
-                if i + j < len(sample_reviews):
-                    title, content, rating = sample_reviews[i + j]
-                    review = Review(
-                        character_id=char.id,
-                        user_id=user.id,
-                        title=title,
-                        content=content,
-                        rating=rating
-                    )
-                    db.session.add(review)
-                    
-                    rating_obj = Rating(
-                        character_id=char.id,
-                        user_id=user.id,
-                        rating=rating
-                    )
-                    db.session.add(rating_obj)
-        
-        db.session.commit()
-    
-    # Demo Battles
-    if Battle.query.count() == 0:
-        characters = Character.query.all()
-        users = User.query.all()
-        
-        battles_data = [
-            (characters[0].id, characters[1].id, characters[1].id, 0.35, 0.65),
-            (characters[2].id, characters[3].id, characters[2].id, 0.60, 0.40),
-            (characters[4].id, characters[5].id, characters[5].id, 0.45, 0.55),
-            (characters[0].id, characters[2].id, characters[2].id, 0.40, 0.60),
-            (characters[1].id, characters[9].id, characters[9].id, 0.45, 0.55),
-        ]
-        
-        for char1_id, char2_id, winner_id, prob1, prob2 in battles_data:
-            battle = Battle(
-                character1_id=char1_id,
-                character2_id=char2_id,
-                user_id=users[0].id,
-                winner_id=winner_id,
-                char1_strategy="balanced",
-                char2_strategy="aggressive",
-                char1_win_probability=prob1,
-                char2_win_probability=prob2,
-                simulation_rounds=1
-            )
-            db.session.add(battle)
-        
-        db.session.commit()
+STAT_FIELDS = ("magic_power", "physical_power", "defense", "speed")
+TEXT_FIELDS = {"name": 100, "title": 100, "weapon": 100, "image": 500, "description": 2000}
+MAX_ROUNDS = 1000
 
-with app.app_context():
-    db.create_all()
-    init_demo_data()
 
-# ==================== UTILITY FUNCTIONS ====================
+# ---------- Reading input ----------
 
-def img_url(c):
-    """Get proper image URL"""
-    if isinstance(c.image, str):
-        if c.image.startswith("http://") or c.image.startswith("https://") or c.image.startswith("/static/"):
-            return c.image
-        return url_for('static', filename=c.image)
-    return url_for('static', filename='images/default.jpg')
+def body():
+    data = request.get_json()
+    if not isinstance(data, dict):
+        raise BadRequest("Send a JSON object.")
+    return data
 
-def calculate_win_probability(char1, char2, strategy1="balanced", strategy2="balanced"):
+
+def whole_number(data, key, low, high, default=None):
+    value = data.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise BadRequest(f"{key} must be a whole number.")
+    try:
+        value = int(value)
+    except ValueError:
+        raise BadRequest(f"{key} must be a whole number.") from None
+    if not low <= value <= high:
+        raise BadRequest(f"{key} must be from {low} to {high}.")
+    return value
+
+
+def text(data, key, limit, required=True):
+    value = data.get(key) or ""
+    if not isinstance(value, str):
+        raise BadRequest(f"{key} must be text.")
+    value = value.strip()
+    if required and not value:
+        raise BadRequest(f"{key} is missing.")
+    if len(value) > limit:
+        raise BadRequest(f"{key} can have at most {limit} characters.")
+    return value
+
+
+def limit_arg(name, default, high=100):
+    return max(1, min(request.args.get(name, default, type=int), high))
+
+
+def find(model, item_id):
+    return db.get_or_404(model, item_id, description=f"{model.__name__} not found.")
+
+
+def referenced(model, data, key):
+    item = db.session.get(model, whole_number(data, key, 1, 2**31))
+    if item is None:
+        raise BadRequest(f"{key} does not exist.")
+    return item
+
+
+# ---------- Numbers about characters ----------
+
+def summaries(characters):
+    """Characters as dictionaries with their ratings, reviews and battles.
+
+    One grouped query for each table, however many characters there are.
     """
-    Calculate win probability using Game Theory concepts
-    Payoff Matrix approach
-    """
-    # Normalize stats to 0-1 range
-    max_stat = 100
-    char1_score = (char1.magic_power + char1.physical_power + char1.speed) / (3 * max_stat)
-    char2_score = (char2.magic_power + char2.physical_power + char2.speed) / (3 * max_stat)
-    
-    # Strategy modifiers (simple payoff matrix concept)
-    strategy_modifiers = {
-        "aggressive": {"aggressive": 0.5, "defensive": 1.2, "balanced": 0.9},
-        "defensive": {"aggressive": 0.8, "defensive": 0.5, "balanced": 0.9},
-        "balanced": {"aggressive": 1.1, "defensive": 0.9, "balanced": 1.0}
+    ids = [c.id for c in characters]
+    ratings = {
+        cid: (count, float(average))
+        for cid, count, average in db.session.query(Rating.character_id, func.count(), func.avg(Rating.rating))
+        .filter(Rating.character_id.in_(ids)).group_by(Rating.character_id)
     }
-    
-    mod1 = strategy_modifiers.get(strategy1, {}).get(strategy2, 1.0)
-    mod2 = strategy_modifiers.get(strategy2, {}).get(strategy1, 1.0)
-    
-    char1_adjusted = char1_score * mod1
-    char2_adjusted = char2_score * mod2
-    
-    total = char1_adjusted + char2_adjusted
-    if total == 0:
-        return 0.5, 0.5
-    
-    prob1 = char1_adjusted / total
-    prob2 = char2_adjusted / total
-    
-    return prob1, prob2
-
-# ==================== PAGES ====================
-
-@app.route('/')
-def home():
-    return render_template("index.html")
-
-@app.route('/character/<int:char_id>')
-def character_detail(char_id):
-    return render_template("character_detail.html", char_id=char_id)
-
-@app.route('/reviews')
-def reviews_page():
-    return render_template("reviews.html")
-
-@app.route('/game-theory')
-def game_theory_page():
-    return render_template("game_theory.html")
-
-@app.route('/analytics')
-def analytics_page():
-    return render_template("analytics.html")
-
-@app.route('/add-character')
-def add_character_page():
-    return render_template("add_character.html")
-
-# ==================== CHARACTER CRUD ====================
-
-@app.route('/api/characters', methods=['GET'])
-def get_characters():
-    """Get all characters with optional filtering"""
-    q = request.args.get("q", "").lower()
-    sort_by = request.args.get("sort", "name")
-    
-    query = Character.query
-    
-    if q:
-        query = query.filter(Character.name.ilike(f"%{q}%"))
-    
-    # Sorting options
-    if sort_by == "magic":
-        query = query.order_by(desc(Character.magic_power))
-    elif sort_by == "physical":
-        query = query.order_by(desc(Character.physical_power))
-    elif sort_by == "overall":
-        # This would require a calculated field; for now, sort by magic
-        query = query.order_by(desc(Character.magic_power))
-    else:
-        query = query.order_by(Character.name)
-    
-    characters = query.all()
-    return jsonify([c.to_dict() for c in characters])
-
-@app.route('/api/characters/<int:char_id>', methods=['GET'])
-def get_character(char_id):
-    """Get single character details"""
-    char = Character.query.get_or_404(char_id)
-    char_dict = char.to_dict()
-    
-    # Add reviews and ratings
-    reviews = Review.query.filter_by(character_id=char_id).all()
-    ratings = Rating.query.filter_by(character_id=char_id).all()
-    
-    char_dict['reviews'] = [r.to_dict() for r in reviews]
-    char_dict['ratings'] = [r.to_dict() for r in ratings]
-    char_dict['review_count'] = len(reviews)
-    
-    # Battle statistics
-    battles_as_char1 = Battle.query.filter_by(character1_id=char_id).all()
-    battles_as_char2 = Battle.query.filter_by(character2_id=char_id).all()
-    
-    total_battles = len(battles_as_char1) + len(battles_as_char2)
-    wins = sum(1 for b in battles_as_char1 if b.winner_id == char_id) + \
-           sum(1 for b in battles_as_char2 if b.winner_id == char_id)
-    
-    char_dict['total_battles'] = total_battles
-    char_dict['total_wins'] = wins
-    char_dict['win_rate'] = round((wins / total_battles * 100) if total_battles > 0 else 0, 2)
-    
-    return jsonify(char_dict)
-
-@app.route('/api/characters', methods=['POST'])
-def create_character():
-    """Create a new character"""
-    try:
-        d = request.json
-        
-        # Validate input
-        if not d.get('name') or not d.get('title'):
-            return jsonify({"error": "Name and title required"}), 400
-        
-        if Character.query.filter_by(name=d['name']).first():
-            return jsonify({"error": "Character already exists"}), 400
-        
-        char = Character(
-            name=d['name'],
-            title=d['title'],
-            magic_power=int(d.get('magic_power', 50)),
-            physical_power=int(d.get('physical_power', 50)),
-            weapon=d.get('weapon', ''),
-            defense=int(d.get('defense', 50)),
-            speed=int(d.get('speed', 50)),
-            image=d.get('image', ''),
-            description=d.get('description', '')
-        )
-        
-        db.session.add(char)
-        db.session.commit()
-        
-        return jsonify({"msg": "Character created successfully", "character": char.to_dict()}), 201
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-@app.route('/api/characters/<int:char_id>', methods=['POST'])
-def update_character(char_id):
-    """Update a character"""
-    try:
-        char = Character.query.get_or_404(char_id)
-        d = request.json
-        
-        # Update fields
-        if 'name' in d:
-            char.name = d['name']
-        if 'title' in d:
-            char.title = d['title']
-        if 'magic_power' in d:
-            char.magic_power = int(d['magic_power'])
-        if 'physical_power' in d:
-            char.physical_power = int(d['physical_power'])
-        if 'weapon' in d:
-            char.weapon = d['weapon']
-        if 'defense' in d:
-            char.defense = int(d['defense'])
-        if 'speed' in d:
-            char.speed = int(d['speed'])
-        if 'image' in d:
-            char.image = d['image']
-        if 'description' in d:
-            char.description = d['description']
-        
-        db.session.commit()
-        
-        return jsonify({"msg": "Character updated successfully", "character": char.to_dict()})
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-@app.route('/api/characters/<int:char_id>', methods=['DELETE'])
-def delete_character(char_id):
-    """Delete a character"""
-    try:
-        char = Character.query.get_or_404(char_id)
-        db.session.delete(char)
-        db.session.commit()
-        
-        return jsonify({"msg": "Character deleted successfully"})
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-# ==================== REVIEW SYSTEM ====================
-
-@app.route('/api/reviews', methods=['GET'])
-def get_reviews():
-    """Get all reviews with filtering"""
-    char_id = request.args.get("character_id")
-    user_id = request.args.get("user_id")
-    
-    query = Review.query
-    
-    if char_id:
-        query = query.filter_by(character_id=char_id)
-    if user_id:
-        query = query.filter_by(user_id=user_id)
-    
-    reviews = query.order_by(desc(Review.created_at)).all()
-    return jsonify([r.to_dict() for r in reviews])
-
-@app.route('/api/reviews', methods=['POST'])
-def create_review():
-    """Create a new review"""
-    try:
-        d = request.json
-        
-        # Validate
-        if not all(k in d for k in ['character_id', 'user_id', 'title', 'content', 'rating']):
-            return jsonify({"error": "Missing required fields"}), 400
-        
-        if int(d['rating']) < 1 or int(d['rating']) > 5:
-            return jsonify({"error": "Rating must be 1-5"}), 400
-        
-        review = Review(
-            character_id=int(d['character_id']),
-            user_id=int(d['user_id']),
-            title=d['title'],
-            content=d['content'],
-            rating=int(d['rating'])
-        )
-        
-        db.session.add(review)
-        db.session.commit()
-        
-        return jsonify({"msg": "Review created successfully", "review": review.to_dict()}), 201
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-@app.route('/api/reviews/<int:review_id>', methods=['DELETE'])
-def delete_review(review_id):
-    """Delete a review"""
-    try:
-        review = Review.query.get_or_404(review_id)
-        db.session.delete(review)
-        db.session.commit()
-        
-        return jsonify({"msg": "Review deleted successfully"})
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-# ==================== RATING SYSTEM ====================
-
-@app.route('/api/ratings', methods=['GET'])
-def get_ratings():
-    """Get all ratings"""
-    char_id = request.args.get("character_id")
-    
-    query = Rating.query
-    
-    if char_id:
-        query = query.filter_by(character_id=char_id)
-    
-    ratings = query.all()
-    return jsonify([r.to_dict() for r in ratings])
-
-@app.route('/api/ratings', methods=['POST'])
-def create_or_update_rating():
-    """Create or update a rating"""
-    try:
-        d = request.json
-        
-        # Validate
-        if not all(k in d for k in ['character_id', 'user_id', 'rating']):
-            return jsonify({"error": "Missing required fields"}), 400
-        
-        if int(d['rating']) < 1 or int(d['rating']) > 5:
-            return jsonify({"error": "Rating must be 1-5"}), 400
-        
-        # Check if rating exists
-        rating = Rating.query.filter_by(
-            character_id=int(d['character_id']),
-            user_id=int(d['user_id'])
-        ).first()
-        
-        if rating:
-            rating.rating = int(d['rating'])
-        else:
-            rating = Rating(
-                character_id=int(d['character_id']),
-                user_id=int(d['user_id']),
-                rating=int(d['rating'])
-            )
-            db.session.add(rating)
-        
-        db.session.commit()
-        
-        return jsonify({"msg": "Rating saved successfully", "rating": rating.to_dict()}), 201
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-# ==================== GAME THEORY - BATTLE SIMULATION ====================
-
-@app.route('/api/simulate-battle', methods=['POST'])
-def simulate_battle():
-    """Simulate a battle between two characters using Game Theory"""
-    try:
-        d = request.json
-        
-        char1_id = int(d.get('character1_id'))
-        char2_id = int(d.get('character2_id'))
-        char1_strategy = d.get('char1_strategy', 'balanced')
-        char2_strategy = d.get('char2_strategy', 'balanced')
-        rounds = int(d.get('rounds', 1))
-        
-        char1 = Character.query.get_or_404(char1_id)
-        char2 = Character.query.get_or_404(char2_id)
-        
-        # Calculate win probabilities using Game Theory
-        prob1, prob2 = calculate_win_probability(char1, char2, char1_strategy, char2_strategy)
-        
-        # Simulate winner
-        winner_id = char1_id if random.random() < prob1 else char2_id
-        
-        # Save battle to database
-        battle = Battle(
-            character1_id=char1_id,
-            character2_id=char2_id,
-            winner_id=winner_id,
-            char1_strategy=char1_strategy,
-            char2_strategy=char2_strategy,
-            char1_win_probability=prob1,
-            char2_win_probability=prob2,
-            simulation_rounds=rounds
-        )
-        
-        db.session.add(battle)
-        db.session.commit()
-        
-        # Create detailed battle report
-        char1_total = char1.magic_power + char1.physical_power + char1.speed
-        char2_total = char2.magic_power + char2.physical_power + char2.speed
-        
-        return jsonify({
-            "battle": battle.to_dict(),
-            "char1": {
-                "name": char1.name,
-                "total_power": char1_total,
-                "strategy": char1_strategy,
-                "win_probability": round(prob1 * 100, 2)
-            },
-            "char2": {
-                "name": char2.name,
-                "total_power": char2_total,
-                "strategy": char2_strategy,
-                "win_probability": round(prob2 * 100, 2)
-            },
-            "winner": {
-                "id": winner_id,
-                "name": char1.name if winner_id == char1_id else char2.name
-            }
-        }), 201
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
-
-@app.route('/api/battles', methods=['GET'])
-def get_battles():
-    """Get all battles with pagination"""
-    page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 10, type=int)
-    
-    paginated = Battle.query.order_by(desc(Battle.created_at)).paginate(
-        page=page, per_page=per_page, error_out=False
+    reviews = dict(
+        db.session.query(Review.character_id, func.count())
+        .filter(Review.character_id.in_(ids)).group_by(Review.character_id).all()
     )
-    
-    return jsonify({
-        "battles": [b.to_dict() for b in paginated.items],
-        "total": paginated.total,
-        "pages": paginated.pages,
-        "current_page": page
-    })
-
-# ==================== ANALYTICS - JOIN QUERIES & AGGREGATIONS ====================
-
-@app.route('/api/analytics/top-characters', methods=['GET'])
-def top_characters():
-    """Get top characters by various metrics (JOIN + Aggregation)"""
-    metric = request.args.get('metric', 'rating')
-    limit = request.args.get('limit', 10, type=int)
-    
-    if metric == 'rating':
-        # JOIN Character with Rating, GROUP BY, ORDER BY AVG
-        results = db.session.query(
-            Character,
-            func.count(Rating.id).label('rating_count'),
-            func.avg(Rating.rating).label('avg_rating')
-        ).outerjoin(Rating, Character.id == Rating.character_id)\
-         .group_by(Character.id)\
-         .order_by(desc(func.avg(Rating.rating)))\
-         .limit(limit).all()
-        
-        return jsonify([{
-            "character": char.to_dict(),
-            "rating_count": count,
-            "avg_rating": round(float(avg) if avg else 0, 2)
-        } for char, count, avg in results])
-    
-    elif metric == 'reviews':
-        # JOIN Character with Review, GROUP BY COUNT
-        results = db.session.query(
-            Character,
-            func.count(Review.id).label('review_count')
-        ).outerjoin(Review, Character.id == Review.character_id)\
-         .group_by(Character.id)\
-         .order_by(desc(func.count(Review.id)))\
-         .limit(limit).all()
-        
-        return jsonify([{
-            "character": char.to_dict(),
-            "review_count": count
-        } for char, count in results])
-    
-    elif metric == 'battles':
-        # Battle statistics
-        results = db.session.query(
-            Character,
-            func.count(Battle.id).label('total_battles'),
-            func.sum(func.case(
-                (Battle.winner_id == Character.id, 1)
-            )).label('total_wins')
-        ).outerjoin(Battle, 
-                   or_(Battle.character1_id == Character.id, 
-                       Battle.character2_id == Character.id)
-        ).group_by(Character.id)\
-         .order_by(desc(func.sum(func.case((Battle.winner_id == Character.id, 1)))))\
-         .limit(limit).all()
-        
-        return jsonify([{
-            "character": char.to_dict(),
-            "total_battles": battles or 0,
-            "total_wins": wins or 0,
-            "win_rate": round((wins / battles * 100) if battles and battles > 0 else 0, 2)
-        } for char, battles, wins in results])
-    
-    else:
-        # Power ranking
-        results = Character.query.order_by(
-            desc(Character.magic_power + Character.physical_power)
-        ).limit(limit).all()
-        
-        return jsonify([char.to_dict() for char in results])
-
-@app.route('/api/analytics/character-comparison', methods=['GET'])
-def character_comparison():
-    """Compare multiple characters"""
-    char_ids = request.args.getlist('ids')
-    
-    if not char_ids:
-        return jsonify({"error": "No character IDs provided"}), 400
-    
-    characters = Character.query.filter(Character.id.in_(char_ids)).all()
-    
-    comparison = []
-    for char in characters:
-        avg_rating = db.session.query(func.avg(Rating.rating))\
-            .filter(Rating.character_id == char.id).scalar() or 0
-        
-        review_count = Review.query.filter_by(character_id=char.id).count()
-        
-        battles = Battle.query.filter(
-            or_(Battle.character1_id == char.id, Battle.character2_id == char.id)
-        ).all()
-        
-        wins = sum(1 for b in battles if b.winner_id == char.id)
-        
-        comparison.append({
-            "character": char.to_dict(),
-            "avg_rating": round(float(avg_rating), 2),
-            "review_count": review_count,
-            "total_battles": len(battles),
-            "total_wins": wins,
-            "win_rate": round((wins / len(battles) * 100) if battles else 0, 2),
-            "power_score": char._calculate_overall_score()
+    battles, wins = {}, {}
+    for column in (Battle.character1_id, Battle.character2_id):
+        won = func.sum(case((Battle.winner_id == column, 1), else_=0))
+        for cid, count, won_count in db.session.query(column, func.count(), won).filter(column.in_(ids)).group_by(column):
+            battles[cid] = battles.get(cid, 0) + count
+            wins[cid] = wins.get(cid, 0) + won_count
+    result = []
+    for c in characters:
+        rating_count, average = ratings.get(c.id, (0, 0))
+        fought = battles.get(c.id, 0)
+        result.append({
+            "id": c.id, "name": c.name, "title": c.title, "weapon": c.weapon or "", "image": c.image or "",
+            "description": c.description or "", **{stat: getattr(c, stat) for stat in STAT_FIELDS},
+            "overall_score": c.overall_score, "avg_rating": round(average, 2), "rating_count": rating_count,
+            "review_count": reviews.get(c.id, 0), "total_battles": fought, "total_wins": wins.get(c.id, 0),
+            "win_rate": round(wins.get(c.id, 0) / fought * 100, 1) if fought else 0,
         })
-    
-    return jsonify(comparison)
+    return result
 
-@app.route('/api/analytics/database-stats', methods=['GET'])
-def database_stats():
-    """Get overall database statistics"""
-    
-    total_characters = Character.query.count()
-    total_users = User.query.count()
-    total_reviews = Review.query.count()
-    total_ratings = Rating.query.count()
-    total_battles = Battle.query.count()
-    
-    avg_character_rating = db.session.query(func.avg(Rating.rating)).scalar() or 0
-    
-    # Most rated character
-    most_rated = db.session.query(
-        Character,
-        func.count(Rating.id).label('rating_count')
-    ).outerjoin(Rating, Character.id == Rating.character_id)\
-     .group_by(Character.id)\
-     .order_by(desc(func.count(Rating.id)))\
-     .first()
-    
-    # Most reviewed character
-    most_reviewed = db.session.query(
-        Character,
-        func.count(Review.id).label('review_count')
-    ).outerjoin(Review, Character.id == Review.character_id)\
-     .group_by(Character.id)\
-     .order_by(desc(func.count(Review.id)))\
-     .first()
-    
-    # Most battled character
-    most_battled = db.session.query(
-        Character,
-        func.count(Battle.id).label('battle_count')
-    ).outerjoin(Battle, 
-               or_(Battle.character1_id == Character.id, 
-                   Battle.character2_id == Character.id)
-    ).group_by(Character.id)\
-     .order_by(desc(func.count(Battle.id)))\
-     .first()
-    
-    return jsonify({
-        "total_characters": total_characters,
-        "total_users": total_users,
-        "total_reviews": total_reviews,
-        "total_ratings": total_ratings,
-        "total_battles": total_battles,
-        "avg_character_rating": round(float(avg_character_rating), 2),
-        "most_rated_character": {
-            "id": most_rated[0].id,
-            "name": most_rated[0].name,
-            "rating_count": most_rated[1]
-        } if most_rated else None,
-        "most_reviewed_character": {
-            "id": most_reviewed[0].id,
-            "name": most_reviewed[0].name,
-            "review_count": most_reviewed[1]
-        } if most_reviewed else None,
-        "most_battled_character": {
-            "id": most_battled[0].id,
-            "name": most_battled[0].name,
-            "battle_count": most_battled[1]
-        } if most_battled else None
-    })
 
-@app.route('/api/analytics/search', methods=['GET'])
-def advanced_search():
-    """Advanced search with filtering"""
-    q = request.args.get('q', '').lower()
-    min_magic = request.args.get('min_magic', 0, type=int)
-    max_magic = request.args.get('max_magic', 100, type=int)
-    min_rating = request.args.get('min_rating', 0, type=float)
-    
-    query = Character.query
-    
-    if q:
-        query = query.filter(or_(
-            Character.name.ilike(f"%{q}%"),
-            Character.title.ilike(f"%{q}%"),
-            Character.weapon.ilike(f"%{q}%")
-        ))
-    
-    if min_magic or max_magic:
-        query = query.filter(Character.magic_power.between(min_magic, max_magic))
-    
-    characters = query.all()
-    
-    if min_rating > 0:
-        # Filter by minimum rating
-        filtered = []
-        for char in characters:
-            avg_rating = db.session.query(func.avg(Rating.rating))\
-                .filter(Rating.character_id == char.id).scalar() or 0
-            if avg_rating >= min_rating:
-                filtered.append(char)
-        characters = filtered
-    
-    return jsonify([c.to_dict() for c in characters])
+def set_rating(character_id, user_id, stars):
+    rating = Rating.query.filter_by(character_id=character_id, user_id=user_id).first()
+    if rating is None:
+        rating = Rating(character_id=character_id, user_id=user_id)
+        db.session.add(rating)
+    rating.rating = stars
+    return rating
 
-# ==================== USERS ====================
 
-@app.route('/api/users', methods=['GET'])
-def get_users():
-    """Get all users"""
-    users = User.query.all()
-    return jsonify([u.to_dict() for u in users])
+def create_app(database=None):
+    app = Flask(__name__)
+    app.config["SQLALCHEMY_DATABASE_URI"] = database or os.environ.get("DATABASE_URL", "sqlite:///elden.db")
+    app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
+        seed()
 
-@app.route('/api/users', methods=['POST'])
-def create_user():
-    """Create a new user"""
-    try:
-        d = request.json
-        
-        if not all(k in d for k in ['username', 'email']):
-            return jsonify({"error": "Username and email required"}), 400
-        
-        if User.query.filter_by(username=d['username']).first():
-            return jsonify({"error": "Username already exists"}), 400
-        
-        user = User(username=d['username'], email=d['email'])
-        db.session.add(user)
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        if request.path.startswith("/api/"):
+            return jsonify(error=error.description), error.code
+        return error
+
+    # ---------- Pages ----------
+
+    @app.get("/")
+    def home():
+        return render_template("index.html")
+
+    @app.get("/character/<int:char_id>")
+    def character_page(char_id):
+        find(Character, char_id)
+        return render_template("character_detail.html")
+
+    @app.get("/reviews")
+    def reviews_page():
+        return render_template("reviews.html")
+
+    @app.get("/game-theory")
+    def battle_page():
+        return render_template("game_theory.html")
+
+    @app.get("/analytics")
+    def analytics_page():
+        return render_template("analytics.html")
+
+    @app.get("/add-character")
+    def add_character_page():
+        return render_template("add_character.html")
+
+    # ---------- Characters ----------
+
+    @app.get("/api/characters")
+    @app.get("/api/analytics/search")
+    def list_characters():
+        args = request.args
+        query = Character.query
+        q = args.get("q", "").strip()
+        if q:
+            columns = (Character.name, Character.title, Character.weapon)
+            query = query.filter(or_(*(column.icontains(q, autoescape=True) for column in columns)))
+        query = query.filter(Character.magic_power.between(
+            args.get("min_magic", 0, type=int), args.get("max_magic", 100, type=int)))
+        total = Character.magic_power + Character.physical_power + Character.defense + Character.speed
+        order = {"magic": desc(Character.magic_power), "physical": desc(Character.physical_power), "overall": desc(total)}
+        found = query.order_by(order.get(args.get("sort"), Character.name), Character.name).all()
+        lowest = args.get("min_rating", 0, type=float)
+        return jsonify([c for c in summaries(found) if c["avg_rating"] >= lowest])
+
+    @app.get("/api/characters/<int:char_id>")
+    def get_character(char_id):
+        return jsonify(summaries([find(Character, char_id)])[0])
+
+    def save_character(character, data):
+        for key, limit in TEXT_FIELDS.items():
+            if key in data or character.id is None:
+                setattr(character, key, text(data, key, limit, required=key in ("name", "title")))
+        for key in STAT_FIELDS:
+            if key in data or character.id is None:
+                setattr(character, key, whole_number(data, key, 0, 100, default=50))
+        db.session.add(character)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            raise BadRequest("A character with this name already exists.") from None
+        return summaries([character])[0]
+
+    @app.post("/api/characters")
+    def create_character():
+        return jsonify(save_character(Character(), body())), 201
+
+    @app.post("/api/characters/<int:char_id>")
+    def update_character(char_id):
+        return jsonify(save_character(find(Character, char_id), body()))
+
+    @app.delete("/api/characters/<int:char_id>")
+    def delete_character(char_id):
+        db.session.delete(find(Character, char_id))
         db.session.commit()
-        
-        return jsonify({"msg": "User created successfully", "user": user.to_dict()}), 201
-    
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": str(e)}), 400
+        return "", 204
+
+    # ---------- Reviews and ratings ----------
+
+    @app.get("/api/reviews")
+    def list_reviews():
+        query = Review.query
+        character_id = request.args.get("character_id", type=int)
+        if character_id is not None:
+            query = query.filter_by(character_id=character_id)
+        return jsonify([r.to_dict() for r in query.order_by(desc(Review.created_at), desc(Review.id))])
+
+    @app.post("/api/reviews")
+    def create_review():
+        data = body()
+        review = Review(
+            character_id=referenced(Character, data, "character_id").id,
+            user_id=referenced(User, data, "user_id").id,
+            title=text(data, "title", 200),
+            content=text(data, "content", 5000),
+            rating=whole_number(data, "rating", 1, 5),
+        )
+        db.session.add(review)
+        set_rating(review.character_id, review.user_id, review.rating)
+        db.session.commit()
+        return jsonify(review.to_dict()), 201
+
+    @app.delete("/api/reviews/<int:review_id>")
+    def delete_review(review_id):
+        review = find(Review, review_id)
+        pair = {"character_id": review.character_id, "user_id": review.user_id}
+        db.session.delete(review)
+        db.session.flush()
+        # The rating follows the reviews that are left.
+        latest = Review.query.filter_by(**pair).order_by(desc(Review.id)).first()
+        if latest:
+            set_rating(**pair, stars=latest.rating)
+        else:
+            Rating.query.filter_by(**pair).delete()
+        db.session.commit()
+        return "", 204
+
+    @app.post("/api/ratings")
+    def rate():
+        data = body()
+        rating = set_rating(
+            referenced(Character, data, "character_id").id,
+            referenced(User, data, "user_id").id,
+            whole_number(data, "rating", 1, 5),
+        )
+        db.session.commit()
+        return jsonify(rating.to_dict()), 201
+
+    # ---------- Battles ----------
+
+    def fighters(data):
+        first, second = (referenced(Character, data, key) for key in ("character1_id", "character2_id"))
+        if first is second:
+            raise BadRequest("Choose two different characters.")
+        return first, second
+
+    @app.get("/api/matchup")
+    def matchup():
+        first, second = fighters(request.args)
+        matrix = battle.payoff_matrix(first, second)
+        best_first, best_second, value = battle.solve(matrix)
+        return jsonify(
+            strategies=battle.STRATEGIES, matrix=matrix, char1_name=first.name, char2_name=second.name,
+            char1_mix=best_first, char2_mix=best_second, char1_chance=value,
+        )
+
+    @app.post("/api/simulate-battle")
+    def simulate_battle():
+        data = body()
+        first, second = fighters(data)
+        strategies = [data.get(key, "balanced") for key in ("char1_strategy", "char2_strategy")]
+        if any(s != "best" and s not in battle.STRATEGIES for s in strategies):
+            raise BadRequest("This strategy does not exist.")
+        rounds = whole_number(data, "rounds", 1, MAX_ROUNDS, default=1)
+        if rounds % 2 == 0:
+            raise BadRequest("rounds must be an odd number, so that there is always a winner.")
+        chance, wins = battle.fight(first, second, *strategies, rounds)
+        winner = first if wins * 2 > rounds else second
+        saved = Battle(
+            character1_id=first.id, character2_id=second.id, winner_id=winner.id,
+            char1_strategy=strategies[0], char2_strategy=strategies[1],
+            char1_win_probability=chance, char2_win_probability=1 - chance, simulation_rounds=rounds,
+        )
+        db.session.add(saved)
+        db.session.commit()
+        return jsonify(**saved.to_dict(), char1_wins=wins, char2_wins=rounds - wins), 201
+
+    @app.get("/api/battles")
+    def list_battles():
+        page = Battle.query.order_by(desc(Battle.created_at), desc(Battle.id)).paginate(
+            page=max(1, request.args.get("page", 1, type=int)), per_page=limit_arg("per_page", 10), error_out=False)
+        return jsonify(
+            battles=[b.to_dict() for b in page.items], total=page.total, pages=page.pages, current_page=page.page)
+
+    # ---------- Analytics ----------
+
+    @app.get("/api/analytics/top-characters")
+    def top_characters():
+        rankings = {
+            "rating": lambda c: (c["avg_rating"], c["rating_count"]),
+            "reviews": lambda c: c["review_count"],
+            "battles": lambda c: (c["total_wins"], c["win_rate"]),
+            "power": lambda c: c["overall_score"],
+        }
+        metric = request.args.get("metric", "rating")
+        if metric not in rankings:
+            raise BadRequest("metric must be rating, reviews, battles or power.")
+        everyone = summaries(Character.query.order_by(Character.name).all())
+        return jsonify(sorted(everyone, key=rankings[metric], reverse=True)[:limit_arg("limit", 10)])
+
+    @app.get("/api/analytics/character-comparison")
+    def compare():
+        ids = request.args.getlist("ids", type=int)[:50]
+        if not ids:
+            raise BadRequest("Choose at least one character.")
+        return jsonify(summaries(Character.query.filter(Character.id.in_(ids)).order_by(Character.name).all()))
+
+    @app.get("/api/analytics/database-stats")
+    def database_stats():
+        average = db.session.query(func.avg(Rating.rating)).scalar() or 0
+        return jsonify(
+            total_characters=Character.query.count(), total_users=User.query.count(),
+            total_reviews=Review.query.count(), total_ratings=Rating.query.count(),
+            total_battles=Battle.query.count(), avg_character_rating=round(float(average), 2),
+        )
+
+    @app.get("/api/users")
+    def list_users():
+        return jsonify([u.to_dict() for u in User.query.order_by(User.username)])
+
+    return app
+
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    create_app().run()

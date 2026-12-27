@@ -1,44 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title id="page-title">Add Character — Elden Ring DBMS</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"/>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --gold: #c9a84c;
-      --gold-light: #f0d080;
-      --bg: #0a0806;
-      --bg2: #110e09;
-      --bg3: #1a1510;
-      --text: #e8dcc8;
-      --text-dim: #8a7a60;
-      --red: #8b2020;
-      --green: #4a7a4a;
-      --border: #2a2218;
-    }
-    body { background: var(--bg); color: var(--text); font-family: 'Crimson Text', serif; min-height: 100vh; }
-
-    nav {
-      background: var(--bg2);
-      border-bottom: 1px solid var(--border);
-      padding: 0 2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 64px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .nav-brand { font-family:'Cinzel',serif; font-size:1.2rem; color:var(--gold); text-decoration:none; letter-spacing:2px; }
-    .nav-links { display:flex; gap:1.5rem; }
-    .nav-links a { color:var(--text-dim); text-decoration:none; font-family:'Cinzel',serif; font-size:0.78rem; letter-spacing:1px; transition:color 0.2s; }
-    .nav-links a:hover { color:var(--gold); }
-
-    .page-header {
+{% extends 'base.html' %}
+{% block title %}Add character{% endblock %}
+{% block styles %}<style>
+.page-header {
       text-align: center;
       padding: 3rem 2rem 2rem;
       background: radial-gradient(ellipse at top, #1c1508 0%, var(--bg) 70%);
@@ -157,20 +120,10 @@
     }
 
     .required { color: var(--red); }
-  </style>
-</head>
-<body>
-
-<nav>
-  <a class="nav-brand" href="/">⚔ ELDEN RING DBMS</a>
-  <div class="nav-links">
-    <a href="/">Home</a>
-    <a href="/reviews">Reviews</a>
-    <a href="/game-theory">Battle Arena</a>
-    <a href="/analytics">Analytics</a>
-  </div>
-</nav>
-
+  
+    .portrait-letter { display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; font-size: 3rem; color: var(--gold); background: var(--bg3); }
+</style>{% endblock %}
+{% block content %}
 <div class="page-header">
   <h1 id="h1-title">ADD CHARACTER</h1>
   <p id="h1-sub">Forge a new legend into the Lands Between</p>
@@ -184,23 +137,23 @@
   <div class="form-section">
     <h2>IDENTITY</h2>
     <div class="field">
-      <label>NAME <span class="required">*</span></label>
+      <label for="f-name">NAME <span class="required">*</span></label>
       <input type="text" id="f-name" placeholder="e.g. Ranni" maxlength="100"/>
     </div>
     <div class="field">
-      <label>TITLE <span class="required">*</span></label>
+      <label for="f-title">TITLE <span class="required">*</span></label>
       <input type="text" id="f-title" placeholder="e.g. Witch of Moon" maxlength="100"/>
     </div>
     <div class="field">
-      <label>WEAPON</label>
+      <label for="f-weapon">WEAPON</label>
       <input type="text" id="f-weapon" placeholder="e.g. Dark Moon" maxlength="100"/>
     </div>
     <div class="field">
-      <label>IMAGE URL</label>
+      <label for="f-image">IMAGE URL</label>
       <input type="url" id="f-image" placeholder="https://…" oninput="updatePreview()"/>
     </div>
     <div class="field">
-      <label>DESCRIPTION</label>
+      <label for="f-description">DESCRIPTION</label>
       <textarea id="f-description" placeholder="Background lore…"></textarea>
     </div>
   </div>
@@ -210,22 +163,22 @@
     <div class="form-section" style="margin-bottom:1.5rem">
       <h2>COMBAT STATS</h2>
       <div class="stat-row">
-        <label>MAGIC POWER</label>
+        <label for="f-magic">MAGIC POWER</label>
         <input type="range" id="f-magic" min="0" max="100" value="50" oninput="syncSlider('magic')"/>
         <div class="stat-val" id="v-magic">50</div>
       </div>
       <div class="stat-row">
-        <label>PHYSICAL PWR</label>
+        <label for="f-physical">PHYSICAL PWR</label>
         <input type="range" id="f-physical" min="0" max="100" value="50" oninput="syncSlider('physical')"/>
         <div class="stat-val" id="v-physical">50</div>
       </div>
       <div class="stat-row">
-        <label>DEFENSE</label>
+        <label for="f-defense">DEFENSE</label>
         <input type="range" id="f-defense" min="0" max="100" value="50" oninput="syncSlider('defense')"/>
         <div class="stat-val" id="v-defense">50</div>
       </div>
       <div class="stat-row">
-        <label>SPEED</label>
+        <label for="f-speed">SPEED</label>
         <input type="range" id="f-speed" min="0" max="100" value="50" oninput="syncSlider('speed')"/>
         <div class="stat-val" id="v-speed">50</div>
       </div>
@@ -260,7 +213,7 @@
   const editId = params.get('id') ? parseInt(params.get('id')) : null;
 
   if (editId) {
-    document.getElementById('page-title').textContent = 'Edit Character — Elden Ring DBMS';
+    document.title = 'Edit character';
     document.getElementById('h1-title').textContent = 'EDIT CHARACTER';
     document.getElementById('h1-sub').textContent = 'Reshape the legend';
     document.getElementById('btn-submit').textContent = 'SAVE CHANGES';
@@ -311,9 +264,9 @@
     document.getElementById('p-title').textContent = title;
     const wrap = document.getElementById('preview-img-wrap');
     if (img) {
-      wrap.innerHTML = `<img class="preview-img" src="${img}" alt="preview" onerror="this.outerHTML='<div class=\\'preview-img-placeholder\\'>⚔</div>'">`;
+      wrap.innerHTML = portrait({ name, image: img }, 'preview-img');
     } else {
-      wrap.innerHTML = '<div class="preview-img-placeholder">⚔</div>';
+      wrap.innerHTML = portrait({ name }, 'preview-img');
     }
     updateScore();
   }
@@ -387,5 +340,4 @@
     }
   }
 </script>
-</body>
-</html>
+{% endblock %}

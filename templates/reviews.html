@@ -1,24 +1,6 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Reviews - Elden Ring DBMS</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-
-<nav class="navbar">
-    <div class="nav-container">
-        <h1 class="nav-title">⚔ ELDEN RING DBMS</h1>
-        <ul class="nav-menu">
-            <li><a href="/" class="nav-link">Home</a></li>
-            <li><a href="/add-character" class="nav-link">Add Character</a></li>
-            <li><a href="/reviews" class="nav-link active">Reviews</a></li>
-            <li><a href="/game-theory" class="nav-link">Battle Arena</a></li>
-            <li><a href="/analytics" class="nav-link">Analytics</a></li>
-        </ul>
-    </div>
-</nav>
-
+{% extends 'base.html' %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
 <div class="container">
     <div class="hero-section">
         <h1>Community Reviews & Ratings</h1>
@@ -111,7 +93,7 @@
             users.forEach(user => {
                 let option = document.createElement("option");
                 option.value = user.id;
-                option.textContent = user.username + " (" + user.email + ")";
+                option.textContent = user.username;
                 select.appendChild(option);
             });
         } catch (error) {
@@ -153,13 +135,13 @@
             html += `
             <div class="review-item">
                 <div class="review-header">
-                    <h3>${review.title}</h3>
+                    <h3>${esc(review.title)}</h3>
                     <span class="review-rating">
-                        ${'⭐'.repeat(review.rating)} ${review.rating}/5
+                        ★ ${review.rating}/5
                     </span>
                 </div>
-                <p class="review-meta">by <strong>${review.username}</strong> on <em>${new Date(review.created_at).toLocaleDateString()}</em></p>
-                <p class="review-text">${review.content}</p>
+                <p class="review-meta">about <a href="/character/${review.character_id}">${esc(review.character_name)}</a>, by <strong>${esc(review.username)}</strong> on <em>${new Date(review.created_at).toLocaleDateString()}</em></p>
+                <p class="review-text">${esc(review.content)}</p>
                 <div class="review-actions">
                     <button class="btn-small" onclick="deleteReview(${review.id})">Delete</button>
                 </div>
@@ -231,6 +213,4 @@
     loadUsers();
     loadReviews();
 </script>
-
-</body>
-</html>
+{% endblock %}

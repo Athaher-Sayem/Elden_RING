@@ -1,28 +1,10 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Analytics Dashboard - Elden Ring DBMS</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-
-<nav class="navbar">
-    <div class="nav-container">
-        <h1 class="nav-title">⚔ ELDEN RING DBMS</h1>
-        <ul class="nav-menu">
-            <li><a href="/" class="nav-link">Home</a></li>
-            <li><a href="/add-character" class="nav-link">Add Character</a></li>
-            <li><a href="/reviews" class="nav-link">Reviews</a></li>
-            <li><a href="/game-theory" class="nav-link">Battle Arena</a></li>
-            <li><a href="/analytics" class="nav-link active">Analytics</a></li>
-        </ul>
-    </div>
-</nav>
-
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
 <div class="container">
     <div class="hero-section">
-        <h1>📊 Analytics Dashboard</h1>
-        <p>Advanced DBMS Analysis with JOIN Queries & Aggregations</p>
+        <h1>Analytics Dashboard</h1>
+        <p>Who is rated, reviewed and winning the most</p>
     </div>
 
     <div class="analytics-grid">
@@ -34,23 +16,23 @@
 
     <div class="analytics-sections">
         <div class="analytics-section">
-            <h2>🏆 Top Characters by Rating</h2>
+            <h2>Top Characters by Rating</h2>
             <div id="top-rated" class="ranking-list"></div>
         </div>
 
         <div class="analytics-section">
-            <h2>📝 Most Reviewed Characters</h2>
+            <h2>Most Reviewed Characters</h2>
             <div id="most-reviewed" class="ranking-list"></div>
         </div>
 
         <div class="analytics-section">
-            <h2>⚔ Battle Statistics</h2>
+            <h2>Battle Statistics</h2>
             <div id="battle-stats" class="ranking-list"></div>
         </div>
     </div>
 
     <div class="analytics-section wide">
-        <h2>🔍 Advanced Search & Filtering</h2>
+        <h2>Advanced Search & Filtering</h2>
         <div class="search-panel">
             <div class="search-row">
                 <div class="search-group">
@@ -73,7 +55,7 @@
     </div>
 
     <div class="analytics-section wide">
-        <h2>🎯 Character Comparison</h2>
+        <h2>Character Comparison</h2>
         <div class="comparison-panel">
             <div class="comparison-select">
                 <label>Select Characters to Compare</label>
@@ -115,26 +97,8 @@
                 </tr>
                 <tr>
                     <td class="label">Average Character Rating</td>
-                    <td class="value">⭐ ${stats.avg_character_rating}/5.0</td>
+                    <td class="value">${stats.avg_character_rating}/5.0</td>
                 </tr>
-                ${stats.most_rated_character ? `
-                <tr class="highlight">
-                    <td class="label">Most Rated Character</td>
-                    <td class="value">${stats.most_rated_character.name} (${stats.most_rated_character.rating_count} ratings)</td>
-                </tr>
-                ` : ''}
-                ${stats.most_reviewed_character ? `
-                <tr class="highlight">
-                    <td class="label">Most Reviewed Character</td>
-                    <td class="value">${stats.most_reviewed_character.name} (${stats.most_reviewed_character.review_count} reviews)</td>
-                </tr>
-                ` : ''}
-                ${stats.most_battled_character ? `
-                <tr class="highlight">
-                    <td class="label">Most Battled Character</td>
-                    <td class="value">${stats.most_battled_character.name} (${stats.most_battled_character.battle_count} battles)</td>
-                </tr>
-                ` : ''}
             </table>
             `;
 
@@ -156,11 +120,11 @@
                 <div class="rank-item">
                     <span class="rank-position">#${i + 1}</span>
                     <div class="rank-info">
-                        <strong>${item.character.name}</strong>
-                        <p>${item.character.title}</p>
+                        <strong>${esc(item.name)}</strong>
+                        <p>${esc(item.title)}</p>
                     </div>
                     <div class="rank-metric">
-                        <span class="metric-value">⭐ ${item.avg_rating}/5</span>
+                        <span class="metric-value">${item.avg_rating}/5</span>
                         <span class="metric-subtext">${item.rating_count} ratings</span>
                     </div>
                 </div>
@@ -178,11 +142,11 @@
                 <div class="rank-item">
                     <span class="rank-position">#${i + 1}</span>
                     <div class="rank-info">
-                        <strong>${item.character.name}</strong>
-                        <p>${item.character.title}</p>
+                        <strong>${esc(item.name)}</strong>
+                        <p>${esc(item.title)}</p>
                     </div>
                     <div class="rank-metric">
-                        <span class="metric-value">📝 ${item.review_count}</span>
+                        <span class="metric-value">${item.review_count}</span>
                         <span class="metric-subtext">reviews</span>
                     </div>
                 </div>
@@ -200,11 +164,11 @@
                 <div class="rank-item">
                     <span class="rank-position">#${i + 1}</span>
                     <div class="rank-info">
-                        <strong>${item.character.name}</strong>
-                        <p>${item.character.title}</p>
+                        <strong>${esc(item.name)}</strong>
+                        <p>${esc(item.title)}</p>
                     </div>
                     <div class="rank-metric">
-                        <span class="metric-value">⚔ ${item.total_wins}/${item.total_battles}</span>
+                        <span class="metric-value">${item.total_wins}/${item.total_battles}</span>
                         <span class="metric-subtext">${item.win_rate}% win rate</span>
                     </div>
                 </div>
@@ -227,7 +191,7 @@
                 html += `
                 <label class="checkbox-item">
                     <input type="checkbox" class="char-checkbox" value="${char.id}">
-                    <span>${char.name}</span>
+                    <span>${esc(char.name)}</span>
                 </label>
                 `;
             });
@@ -245,7 +209,7 @@
             let maxMagic = document.getElementById("max-magic").value;
             let minRating = document.getElementById("min-rating").value;
 
-            let url = `/api/analytics/search?q=${query}&min_magic=${minMagic}&max_magic=${maxMagic}&min_rating=${minRating}`;
+            let url = `/api/analytics/search?q=${encodeURIComponent(query)}&min_magic=${minMagic}&max_magic=${maxMagic}&min_rating=${minRating}`;
             
             let res = await fetch(url);
             let results = await res.json();
@@ -258,15 +222,15 @@
                 results.forEach(char => {
                     html += `
                     <div class="search-result-card">
-                        <h3>${char.name}</h3>
-                        <p>${char.title}</p>
+                        <h3>${esc(char.name)}</h3>
+                        <p>${esc(char.title)}</p>
                         <div class="result-stats">
-                            <span>⚡ Magic: ${char.magic_power}</span>
-                            <span>💪 Physical: ${char.physical_power}</span>
-                            <span>🛡️ Defense: ${char.defense}</span>
-                            <span>⚡ Speed: ${char.speed}</span>
+                            <span>Magic: ${char.magic_power}</span>
+                            <span>Physical: ${char.physical_power}</span>
+                            <span>Defense: ${char.defense}</span>
+                            <span>Speed: ${char.speed}</span>
                         </div>
-                        <p>Rating: ⭐ ${char.avg_rating}/5 (${char.review_count} reviews)</p>
+                        <p>Rating: ${char.avg_rating}/5 (${char.review_count} reviews)</p>
                         <a href="/character/${char.id}" class="btn btn-small">View</a>
                     </div>
                     `;
@@ -320,13 +284,13 @@
                 results.forEach(comp => {
                     html += `
                     <tr>
-                        <td><strong>${comp.character.name}</strong></td>
-                        <td>${comp.character.magic_power}</td>
-                        <td>${comp.character.physical_power}</td>
-                        <td>${comp.character.defense}</td>
-                        <td>${comp.character.speed}</td>
-                        <td>${comp.power_score.toFixed(1)}</td>
-                        <td>⭐ ${comp.avg_rating}/5</td>
+                        <td><strong>${esc(comp.name)}</strong></td>
+                        <td>${comp.magic_power}</td>
+                        <td>${comp.physical_power}</td>
+                        <td>${comp.defense}</td>
+                        <td>${comp.speed}</td>
+                        <td>${comp.overall_score.toFixed(1)}</td>
+                        <td>${comp.avg_rating}/5</td>
                         <td>${comp.review_count}</td>
                         <td>${comp.win_rate}%</td>
                     </tr>
@@ -352,6 +316,4 @@
     loadTopCharacters();
     loadCharactersForComparison();
 </script>
-
-</body>
-</html>
+{% endblock %}
